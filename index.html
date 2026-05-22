@@ -476,13 +476,9 @@ function calcSettlement() {
   if (state.card.type === 'single') {
     balances[h1] += gt;
   } else {
-    // Joint card model:
-    // h2's personal portion is handled via the joint card statement (no external payment needed)
-    // h1 (primary) receives all external payments
-    const h2pid = isParticipantSlot(1) ? state.card.holders[1] : null;
-    const h2share = h2pid ? personTotal(h2pid) : 0;
-    balances[h1] += gt - h2share;
-    if (h2) balances[h2] += h2share;
+    // Joint card: each holder owns 50% of the card bill
+    balances[h1] += gt * 0.5;
+    if (h2) balances[h2] += gt * 0.5;
   }
 
   // Minimum transactions: greedily match largest creditor with largest debtor
@@ -831,20 +827,21 @@ function renderStep4() {
     const h1name = holderName(1);
     const h0pid = isParticipantSlot(0) ? state.card.holders[0] : null;
     const h1pid = isParticipantSlot(1) ? state.card.holders[1] : null;
-    const h0share = h0pid ? personTotal(h0pid) : 0;
-    const h1share = h1pid ? personTotal(h1pid) : 0;
+    const h0fair = h0pid ? personTotal(h0pid) : 0;
+    const h1fair = h1pid ? personTotal(h1pid) : 0;
+    const half = gt * 0.5;
 
     jointCard = `
       <div class="card">
         <div class="card-title">Joint Card Breakdown</div>
-        <p class="text-muted mb-12">Card charged ${fmt(gt)} total. Each holder's portion of the card bill:</p>
+        <p class="text-muted mb-12">Card charged ${fmt(gt)} — split 50/50 between holders. Fair share vs. card charge:</p>
         <div class="sum-row">
           <span>${esc(h0name)} <span class="joint-badge">primary</span></span>
-          <strong>${fmt(h0share)}</strong>
+          <span>owes ${fmt(h0fair)} · card ${fmt(half)}</span>
         </div>
         <div class="sum-row">
           <span>${esc(h1name)}</span>
-          <strong>${fmt(h1share)}</strong>
+          <span>owes ${fmt(h1fair)} · card ${fmt(half)}</span>
         </div>
         <div class="sum-row divider">
           <span>Card total</span>
