@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bill Splitter">
+  <title>Bill Splitter</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --accent: #10b981;
+      --accent-light: #ecfdf5;
+      --accent-dark: #059669;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: 48px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .steps {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    .step-dot {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.2s;
+    }
+    .step-dot.active { background: var(--accent); }
+    .step-dot.done { background: var(--accent); opacity: 0.35; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 14px;
+    }
+
+    /* People */
+    .person-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .person-row:last-child { border-bottom: none; }
+    .person-row .name { flex: 1; font-weight: 500; font-size: 15px; }
+
+    /* Items */
+    .item-block {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .item-block:last-child { border-bottom: none; }
+
+    .item-top {
+      display: grid;
+      grid-template-columns: 1fr 90px 110px 32px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .share-panel {
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+    .share-panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .share-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+    }
+    .share-row label {
+      flex: 1;
+      font-size: 14px;
+    }
+    .share-pct {
+      font-size: 12px;
+      color: var(--muted);
+      width: 36px;
+      text-align: right;
+    }
+
+    /* Inputs */
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 10px;
+      font-size: 16px;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder { color: #b0b8c4; }
+
+    .input-dollar {
+      position: relative;
+    }
+    .input-dollar::before {
+      content: '$';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .input-dollar input { padding-left: 22px; }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.12s, transform 0.1s;
+    }
+    .btn:active { opacity: 0.72; transform: scale(0.98); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--accent); color: white; width: 100%; }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-ghost { background: transparent; padding: 6px 8px; border-radius: 6px; }
+    .btn-danger { color: var(--danger); }
+    .btn-add {
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1.5px dashed var(--accent);
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .nav-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .nav-row .btn-primary { flex: 2; }
+    .nav-row .btn-secondary { flex: 1; }
+
+    /* Radio group */
+    .radio-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .radio-option {
+      flex: 1;
+      padding: 11px 8px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .radio-option.selected {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      background: var(--accent-light);
+    }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 4px 0;
+      gap: 12px;
+    }
+
+    /* Summary rows */
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 15px;
+    }
+    .sum-row.divider {
+      border-top: 1.5px solid var(--border);
+      margin-top: 6px;
+      padding-top: 10px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+    .sum-row .input-dollar { width: 120px; }
+    .sum-row input { font-size: 15px; padding: 8px 8px 8px 22px; }
+
+    /* Result cards */
+    .result-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--primary);
+      color: white;
+    }
+    .result-name { font-weight: 600; font-size: 16px; }
+    .result-total { font-size: 22px; font-weight: 800; }
+    .result-body { padding: 12px 16px; }
+    .result-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 14px;
+    }
+    .result-line .lbl { flex: 1; }
+    .result-line.muted { color: var(--muted); }
+    .result-line.sep {
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      padding-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Settlement */
+    .settle-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .settle-row:last-child { border-bottom: none; }
+    .settle-names { flex: 1; }
+    .settle-from { font-weight: 600; font-size: 15px; }
+    .settle-to { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .settle-amount { font-size: 20px; font-weight: 800; color: var(--accent-dark); }
+
+    /* Utilities */
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .mb-8 { margin-bottom: 8px; }
+    .mb-12 { margin-bottom: 12px; }
+    .text-muted { color: var(--muted); font-size: 13px; }
+    .empty { text-align: center; color: var(--muted); padding: 20px; font-size: 14px; }
+
+    .section-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .joint-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let _id = 1;
+const uid = () => String(_id++);
+
+const state = {
+  step: 1,
+  people: [],       // [{id, name}]
+  card: {
+    type: 'single', // 'single' | 'joint'
+    // Each slot: personId if participant, or '' if using ext name
+    holders: ['', ''],
+    extNames: ['', ''],
+    useExt: [false, false],
+  },
+  items: [],        // [{id, name, price, type:'personal'|'shared', personId, shares:[{personId,parts}]}]
+  subtotalOverride: '',
+  tax: '',
+  tip: '',
+  totalOverride: '',
+};
+
+// ═══════════════════════════════════════
+//  CALCULATIONS
+// ═══════════════════════════════════════
+function itemsSum() {
+  return state.items.reduce((s, i) => s + (parseFloat(i.price) || 0), 0);
+}
+
+function personItemsTotal(pid) {
+  return state.items.reduce((s, item) => {
+    const p = parseFloat(item.price) || 0;
+    if (item.type === 'personal' && item.personId === pid) return s + p;
+    if (item.type === 'shared') {
+      const sh = item.shares.find(s => s.personId === pid);
+      if (sh) {
+        const tot = item.shares.reduce((a, x) => a + (parseFloat(x.parts) || 0), 0);
+        if (tot > 0) return s + p * (parseFloat(sh.parts) || 0) / tot;
+      }
+    }
+    return s;
+  }, 0);
+}
+
+function subtotal() {
+  if (state.subtotalOverride !== '') {
+    const v = parseFloat(state.subtotalOverride);
+    if (!isNaN(v)) return v;
+  }
+  return itemsSum();
+}
+
+function grandTotal() {
+  if (state.totalOverride !== '') {
+    const v = parseFloat(state.totalOverride);
+    if (!isNaN(v)) return v;
+  }
+  return subtotal() + (parseFloat(state.tax) || 0) + (parseFloat(state.tip) || 0);
+}
+
+// Each person's proportional share of the grand total
+function personTotal(pid) {
+  const base = itemsSum();
+  if (base === 0) return 0;
+  return (personItemsTotal(pid) / base) * grandTotal();
+}
+
+// ─── Card helpers ───
+function holderRef(slot) {
+  if (state.card.useExt[slot]) return 'ext:' + (state.card.extNames[slot] || '');
+  return state.card.holders[slot] || '';
+}
+
+function holderName(slot) {
+  if (state.card.useExt[slot]) return state.card.extNames[slot] || '?';
+  const p = state.people.find(p => p.id === state.card.holders[slot]);
+  return p ? p.name : '?';
+}
+
+function isParticipantSlot(slot) {
+  if (state.card.useExt[slot]) return false;
+  return !!state.people.find(p => p.id === state.card.holders[slot]);
+}
+
+function nameFromRef(ref) {
+  if (!ref) return '?';
+  if (ref.startsWith('ext:')) return ref.slice(4) || '?';
+  const p = state.people.find(p => p.id === ref);
+  return p ? p.name : '?';
+}
+
+// ─── Settlement ───
+function calcSettlement() {
+  const gt = grandTotal();
+  const balances = {};
+
+  // Everyone starts with a negative balance equal to their share
+  for (const p of state.people) {
+    balances[p.id] = -personTotal(p.id);
+  }
+
+  const h1 = holderRef(0);
+  const h2 = state.card.type === 'joint' ? holderRef(1) : null;
+
+  if (!balances.hasOwnProperty(h1)) balances[h1] = 0;
+  if (h2 && !balances.hasOwnProperty(h2)) balances[h2] = 0;
+
+  if (state.card.type === 'single') {
+    balances[h1] += gt;
+  } else {
+    // Joint card model:
+    // h2's personal portion is handled via the joint card statement (no external payment needed)
+    // h1 (primary) receives all external payments
+    const h2pid = isParticipantSlot(1) ? state.card.holders[1] : null;
+    const h2share = h2pid ? personTotal(h2pid) : 0;
+    balances[h1] += gt - h2share;
+    if (h2) balances[h2] += h2share;
+  }
+
+  // Minimum transactions: greedily match largest creditor with largest debtor
+  const creds = [];
+  const debts = [];
+  for (const [key, bal] of Object.entries(balances)) {
+    if (bal > 0.005) creds.push({ name: nameFromRef(key.startsWith('ext:') || !state.people.find(p=>p.id===key) ? key : key), key, amt: bal });
+    else if (bal < -0.005) debts.push({ name: nameFromRef(key.startsWith('ext:') || !state.people.find(p=>p.id===key) ? key : key), key, amt: -bal });
+  }
+
+  // fix names for participant keys
+  for (const c of creds) {
+    const p = state.people.find(p => p.id === c.key);
+    if (p) c.name = p.name;
+  }
+  for (const d of debts) {
+    const p = state.people.find(p => p.id === d.key);
+    if (p) d.name = p.name;
+  }
+
+  creds.sort((a, b) => b.amt - a.amt);
+  debts.sort((a, b) => b.amt - a.amt);
+
+  const txns = [];
+  let ci = 0, di = 0;
+  const ca = creds.map(c => c.amt);
+  const da = debts.map(d => d.amt);
+
+  while (ci < creds.length && di < debts.length) {
+    const amt = Math.min(ca[ci], da[di]);
+    txns.push({ from: debts[di].name, to: creds[ci].name, amt });
+    ca[ci] -= amt;
+    da[di] -= amt;
+    if (ca[ci] < 0.005) ci++;
+    if (da[di] < 0.005) di++;
+  }
+
+  return txns;
+}
+
+// ═══════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmt(n) { return '$' + Math.abs(n).toFixed(2); }
+
+function sharePct(item, pid) {
+  const sh = item.shares.find(s => s.personId === pid);
+  if (!sh) return 0;
+  const tot = item.shares.reduce((a, x) => a + (parseFloat(x.parts) || 0), 0);
+  if (tot === 0) return 0;
+  return Math.round((parseFloat(sh.parts) || 0) / tot * 100);
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function render() {
+  const stepLabels = ['People', 'Items', 'Totals', 'Results'];
+  const dots = stepLabels.map((_, i) => {
+    const cls = i + 1 < state.step ? 'done' : i + 1 === state.step ? 'active' : '';
+    return `<div class="step-dot ${cls}"></div>`;
+  }).join('');
+
+  const stepNames = ['People & Card', 'Items', 'Taxes & Tip', 'Results'];
+
+  let body = '';
+  if (state.step === 1) body = renderStep1();
+  else if (state.step === 2) body = renderStep2();
+  else if (state.step === 3) body = renderStep3();
+  else body = renderStep4();
+
+  document.getElementById('app').innerHTML = `
+    <div class="header">
+      <h1>Bill Splitter</h1>
+      <p>Step ${state.step} of 4 — ${stepNames[state.step - 1]}</p>
+    </div>
+    <div class="steps">${dots}</div>
+    ${body}
+  `;
+}
+
+// ─── Step 1: People & Card ───────────────
+function renderStep1() {
+  const peopleList = state.people.length === 0
+    ? '<p class="empty">Add at least 2 people</p>'
+    : state.people.map(p => `
+        <div class="person-row">
+          <span class="name">${esc(p.name)}</span>
+          <button class="btn btn-ghost btn-danger" onclick="removePerson('${p.id}')">✕</button>
+        </div>
+      `).join('');
+
+  function holderPicker(slot) {
+    const opts = state.people.map(p =>
+      `<option value="${p.id}" ${!state.card.useExt[slot] && state.card.holders[slot] === p.id ? 'selected' : ''}>${esc(p.name)}</option>`
+    ).join('');
+    const extSel = state.card.useExt[slot] ? 'selected' : '';
+    return `
+      <select onchange="setHolder(${slot}, this.value)">
+        <option value="">— select —</option>
+        ${opts}
+        <option value="__ext__" ${extSel}>Someone else…</option>
+      </select>
+      ${state.card.useExt[slot] ? `
+        <input type="text" class="mt-8" placeholder="Their name"
+          value="${esc(state.card.extNames[slot])}"
+          oninput="state.card.extNames[${slot}] = this.value">
+      ` : ''}
+    `;
+  }
+
+  const isJoint = state.card.type === 'joint';
+  const h0ok = state.card.holders[0] || (state.card.useExt[0] && state.card.extNames[0]);
+  const h1ok = !isJoint || state.card.holders[1] || (state.card.useExt[1] && state.card.extNames[1]);
+  const canNext = state.people.length >= 2 && h0ok && h1ok;
+
+  return `
+    <div class="card">
+      <div class="card-title">Who's there?</div>
+      ${peopleList}
+      <div class="input-row mt-8">
+        <input type="text" id="newName" placeholder="Add a name" style="flex:1"
+          onkeydown="if(event.key==='Enter')addPerson()">
+        <button class="btn btn-secondary" onclick="addPerson()">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Who's paying?</div>
+      <div class="radio-group">
+        <div class="radio-option ${state.card.type==='single'?'selected':''}" onclick="setCardType('single')">Single Person</div>
+        <div class="radio-option ${isJoint?'selected':''}" onclick="setCardType('joint')">Joint Account</div>
+      </div>
+      <div class="section-label">${isJoint ? 'Primary holder (receives payments):' : 'Card belongs to:'}</div>
+      ${holderPicker(0)}
+      ${isJoint ? `
+        <div class="section-label mt-12">Secondary holder:</div>
+        ${holderPicker(1)}
+        <p class="text-muted mt-8">Secondary holder's portion is settled via the joint card statement — no separate payment needed.</p>
+      ` : ''}
+    </div>
+
+    <button class="btn btn-primary" onclick="go(2)" ${canNext ? '' : 'disabled'}>Next: Add Items →</button>
+  `;
+}
+
+// ─── Step 2: Items ────────────────────────
+function renderStep2() {
+  const autoSub = itemsSum();
+
+  const rows = state.items.length === 0
+    ? '<p class="empty">No items yet — tap below to add</p>'
+    : state.items.map(item => {
+        const personOpts = state.people.map(p =>
+          `<option value="${p.id}" ${item.type==='personal'&&item.personId===p.id?'selected':''}>${esc(p.name)}</option>`
+        ).join('');
+
+        const sharePanel = item.type === 'shared' ? `
+          <div class="share-panel">
+            <div class="share-panel-title">Split between — enter parts (e.g. 1, 2) or percentages:</div>
+            ${state.people.map(p => {
+              const sh = item.shares.find(s => s.personId === p.id);
+              const checked = !!sh;
+              return `
+                <div class="share-row">
+                  <input type="checkbox" id="chk_${item.id}_${p.id}"
+                    ${checked ? 'checked' : ''}
+                    onchange="toggleShare('${item.id}','${p.id}',this.checked)">
+                  <label for="chk_${item.id}_${p.id}">${esc(p.name)}</label>
+                  ${checked ? `
+                    <input type="number" min="0" step="any" style="width:72px"
+                      value="${esc(sh.parts)}" placeholder="1"
+                      onchange="setShareParts('${item.id}','${p.id}',this.value)">
+                    <span class="share-pct">${sharePct(item, p.id)}%</span>
+                  ` : '<span style="width:72px"></span><span class="share-pct"></span>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="item-block">
+            <div class="item-top">
+              <input type="text" placeholder="Item name" value="${esc(item.name)}"
+                oninput="setItemName('${item.id}',this.value)">
+              <div class="input-dollar">
+                <input type="number" min="0" step="0.01" placeholder="0.00" value="${esc(item.price)}"
+                  onchange="setItemPrice('${item.id}',this.value)">
+              </div>
+              <select onchange="setAssignee('${item.id}',this.value)">
+                <option value="__shared__" ${item.type==='shared'?'selected':''}>Shared…</option>
+                ${personOpts}
+              </select>
+              <button class="btn btn-ghost btn-danger" onclick="removeItem('${item.id}')">✕</button>
+            </div>
+            ${sharePanel}
+          </div>
+        `;
+      }).join('');
+
+  return `
+    <div class="card">
+      <div class="card-title">Items</div>
+      ${rows}
+      <button class="btn btn-add mt-8" onclick="addItem()">+ Add Item</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Subtotal</div>
+      <div class="toggle-row">
+        <span>Auto-calculated: <strong>${fmt(autoSub)}</strong></span>
+        <label class="toggle-row" style="gap:6px;margin:0">
+          Override
+          <input type="checkbox" ${state.subtotalOverride!==''?'checked':''}
+            onchange="toggleSubOverride(this.checked)">
+        </label>
+      </div>
+      ${state.subtotalOverride !== '' ? `
+        <div class="input-dollar mt-8">
+          <input type="number" min="0" step="0.01" placeholder="0.00" value="${esc(state.subtotalOverride)}"
+            onchange="state.subtotalOverride=this.value;render()">
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="go(1)">← Back</button>
+      <button class="btn btn-primary" onclick="go(3)" ${state.items.length>0?'':'disabled'}>Next: Totals →</button>
+    </div>
+  `;
+}
+
+// ─── Step 3: Totals ───────────────────────
+function renderStep3() {
+  const sub = subtotal();
+  const tax = parseFloat(state.tax) || 0;
+  const tip = parseFloat(state.tip) || 0;
+  const autoGT = sub + tax + tip;
+
+  return `
+    <div class="card">
+      <div class="card-title">Taxes &amp; Tip</div>
+      <div class="sum-row">
+        <span>Subtotal</span>
+        <strong>${fmt(sub)}</strong>
+      </div>
+      <div class="sum-row">
+        <span>Tax / Fees</span>
+        <div class="input-dollar">
+          <input type="number" min="0" step="0.01" placeholder="0.00" value="${esc(state.tax)}"
+            onchange="state.tax=this.value;render()">
+        </div>
+      </div>
+      <div class="sum-row">
+        <span>Tip</span>
+        <div class="input-dollar">
+          <input type="number" min="0" step="0.01" placeholder="0.00" value="${esc(state.tip)}"
+            onchange="state.tip=this.value;render()">
+        </div>
+      </div>
+      <div class="sum-row divider">
+        <span>Total</span>
+        <strong>${fmt(autoGT)}</strong>
+      </div>
+      <div class="toggle-row mt-8">
+        <span class="text-muted">Override total (e.g. from receipt)</span>
+        <input type="checkbox" ${state.totalOverride!==''?'checked':''}
+          onchange="toggleTotalOverride(this.checked)">
+      </div>
+      ${state.totalOverride !== '' ? `
+        <div class="input-dollar mt-8">
+          <input type="number" min="0" step="0.01" placeholder="0.00" value="${esc(state.totalOverride)}"
+            onchange="state.totalOverride=this.value;render()">
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="go(2)">← Back</button>
+      <button class="btn btn-primary" onclick="go(4)">Calculate Split →</button>
+    </div>
+  `;
+}
+
+// ─── Step 4: Results ─────────────────────
+function renderStep4() {
+  const gt = grandTotal();
+  const sub = subtotal();
+  const base = itemsSum();
+  const fees = gt - sub;
+
+  const personCards = state.people.map(p => {
+    const pItems = personItemsTotal(p.id);
+    const pTotal = personTotal(p.id);
+    const pFees = pTotal - pItems;
+    const pRatio = base > 0 ? pItems / base : 0;
+
+    const myItems = state.items.filter(item => {
+      if (item.type === 'personal' && item.personId === p.id) return true;
+      if (item.type === 'shared' && item.shares.some(s => s.personId === p.id)) return true;
+      return false;
+    });
+
+    const itemLines = myItems.map(item => {
+      const price = parseFloat(item.price) || 0;
+      if (item.type === 'personal') {
+        return `<div class="result-line muted"><span class="lbl">${esc(item.name)}</span><span>${fmt(price)}</span></div>`;
+      } else {
+        const pct = sharePct(item, p.id);
+        const sh = item.shares.find(s => s.personId === p.id);
+        const tot = item.shares.reduce((a, x) => a + (parseFloat(x.parts) || 0), 0);
+        const share = tot > 0 ? price * (parseFloat(sh.parts) || 0) / tot : 0;
+        return `<div class="result-line muted"><span class="lbl">${esc(item.name)} <span style="font-size:11px">(shared ${pct}%)</span></span><span>${fmt(share)}</span></div>`;
+      }
+    }).join('');
+
+    return `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-name">${esc(p.name)}</span>
+          <span class="result-total">${fmt(pTotal)}</span>
+        </div>
+        <div class="result-body">
+          ${itemLines}
+          <div class="result-line sep">
+            <span class="lbl">Items subtotal</span>
+            <span>${fmt(pItems)}</span>
+          </div>
+          <div class="result-line muted">
+            <span class="lbl">Tax &amp; tip (${Math.round(pRatio*100)}% share)</span>
+            <span>${fmt(pFees)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Joint card breakdown (if applicable)
+  let jointCard = '';
+  if (state.card.type === 'joint') {
+    const h0name = holderName(0);
+    const h1name = holderName(1);
+    const h0pid = isParticipantSlot(0) ? state.card.holders[0] : null;
+    const h1pid = isParticipantSlot(1) ? state.card.holders[1] : null;
+    const h0share = h0pid ? personTotal(h0pid) : 0;
+    const h1share = h1pid ? personTotal(h1pid) : 0;
+
+    jointCard = `
+      <div class="card">
+        <div class="card-title">Joint Card Breakdown</div>
+        <p class="text-muted mb-12">Card charged ${fmt(gt)} total. Each holder's portion of the card bill:</p>
+        <div class="sum-row">
+          <span>${esc(h0name)} <span class="joint-badge">primary</span></span>
+          <strong>${fmt(h0share)}</strong>
+        </div>
+        <div class="sum-row">
+          <span>${esc(h1name)}</span>
+          <strong>${fmt(h1share)}</strong>
+        </div>
+        <div class="sum-row divider">
+          <span>Card total</span>
+          <strong>${fmt(gt)}</strong>
+        </div>
+      </div>
+    `;
+  }
+
+  const txns = calcSettlement();
+  const settlementRows = txns.length === 0
+    ? '<p class="empty">Everyone is settled up!</p>'
+    : txns.map(t => `
+        <div class="settle-row">
+          <div class="settle-names">
+            <div class="settle-from">${esc(t.from)}</div>
+            <div class="settle-to">pays → ${esc(t.to)}</div>
+          </div>
+          <span class="settle-amount">${fmt(t.amt)}</span>
+        </div>
+      `).join('');
+
+  return `
+    <div class="card">
+      <div class="card-title">Bill Summary</div>
+      <div class="sum-row"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+      <div class="sum-row"><span>Tax &amp; Fees</span><span>${fmt(fees < 0 ? 0 : fees)}</span></div>
+      <div class="sum-row divider"><span>Grand Total</span><span>${fmt(gt)}</span></div>
+    </div>
+
+    ${personCards}
+    ${jointCard}
+
+    <div class="card">
+      <div class="card-title">Settlement</div>
+      <p class="text-muted mb-12">Minimum transactions to settle up:</p>
+      ${settlementRows}
+    </div>
+
+    <button class="btn btn-secondary" style="width:100%;margin-top:4px" onclick="startOver()">
+      Start New Bill
+    </button>
+  `;
+}
+
+// ═══════════════════════════════════════
+//  HANDLERS
+// ═══════════════════════════════════════
+function addPerson() {
+  const el = document.getElementById('newName');
+  const name = el ? el.value.trim() : '';
+  if (!name) return;
+  state.people.push({ id: uid(), name });
+  render();
+}
+
+function removePerson(id) {
+  state.people = state.people.filter(p => p.id !== id);
+  state.items = state.items.map(item => {
+    if (item.type === 'personal' && item.personId === id) return { ...item, personId: null };
+    if (item.type === 'shared') return { ...item, shares: item.shares.filter(s => s.personId !== id) };
+    return item;
+  });
+  for (let i = 0; i < 2; i++) {
+    if (state.card.holders[i] === id) { state.card.holders[i] = ''; state.card.useExt[i] = false; }
+  }
+  render();
+}
+
+function setCardType(type) { state.card.type = type; render(); }
+
+function setHolder(slot, val) {
+  if (val === '__ext__') {
+    state.card.useExt[slot] = true;
+    state.card.holders[slot] = '';
+  } else {
+    state.card.useExt[slot] = false;
+    state.card.holders[slot] = val;
+  }
+  render();
+}
+
+function addItem() {
+  state.items.push({
+    id: uid(),
+    name: '',
+    price: '',
+    type: 'personal',
+    personId: state.people.length > 0 ? state.people[0].id : null,
+    shares: [],
+  });
+  render();
+}
+
+function removeItem(id) { state.items = state.items.filter(i => i.id !== id); render(); }
+function setItemName(id, v) { const i = state.items.find(i => i.id === id); if (i) i.name = v; }
+function setItemPrice(id, v) { const i = state.items.find(i => i.id === id); if (i) { i.price = v; render(); } }
+
+function setAssignee(id, val) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  if (val === '__shared__') {
+    item.type = 'shared';
+    item.personId = null;
+    if (item.shares.length === 0) {
+      item.shares = state.people.map(p => ({ personId: p.id, parts: '1' }));
+    }
+  } else {
+    item.type = 'personal';
+    item.personId = val;
+    item.shares = [];
+  }
+  render();
+}
+
+function toggleShare(itemId, pid, checked) {
+  const item = state.items.find(i => i.id === itemId);
+  if (!item) return;
+  if (checked) {
+    if (!item.shares.find(s => s.personId === pid)) item.shares.push({ personId: pid, parts: '1' });
+  } else {
+    item.shares = item.shares.filter(s => s.personId !== pid);
+  }
+  render();
+}
+
+function setShareParts(itemId, pid, val) {
+  const item = state.items.find(i => i.id === itemId);
+  if (!item) return;
+  const sh = item.shares.find(s => s.personId === pid);
+  if (sh) { sh.parts = val; render(); }
+}
+
+function toggleSubOverride(checked) {
+  state.subtotalOverride = checked ? String(itemsSum()) : '';
+  render();
+}
+
+function toggleTotalOverride(checked) {
+  const auto = subtotal() + (parseFloat(state.tax) || 0) + (parseFloat(state.tip) || 0);
+  state.totalOverride = checked ? String(auto.toFixed(2)) : '';
+  render();
+}
+
+function go(n) { state.step = n; render(); window.scrollTo(0, 0); }
+
+function startOver() {
+  if (!confirm('Clear everything and start a new bill?')) return;
+  _id = 1;
+  Object.assign(state, {
+    step: 1,
+    people: [],
+    card: { type: 'single', holders: ['', ''], extNames: ['', ''], useExt: [false, false] },
+    items: [],
+    subtotalOverride: '',
+    tax: '',
+    tip: '',
+    totalOverride: '',
+  });
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
